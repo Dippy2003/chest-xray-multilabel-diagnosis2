@@ -43,6 +43,9 @@ pinned: false
   X-ray image
        |
        v
+  [ Grayscale check ]  rejects non-X-ray uploads with strong color content
+       |
+       v
   [ Preprocessing ]  224x224 resize, ImageNet normalization
        |
        v
@@ -61,11 +64,12 @@ pinned: false
   Predicted labels + probability scores + heatmap overlay
 ```
 
-1. Images are resized to 224x224 and normalized with ImageNet mean/std.
-2. ResNet50 replaces its final FC layer with a 5-output head (one logit per class).
-3. `BCEWithLogitsLoss` with `pos_weight` penalizes false negatives on rare classes more heavily.
-4. After training, per-class thresholds are tuned on the validation set to push macro F1 above the default 0.5 cutoff.
-5. Grad-CAM backpropagates through `layer4` to produce a spatial activation map, resized and alpha-blended over the original image.
+1. Uploaded images are checked for grayscale content; images with strong color (i.e. not X-rays) are rejected with a 400 error.
+2. Images are resized to 224x224 and normalized with ImageNet mean/std.
+3. ResNet50 replaces its final FC layer with a 5-output head (one logit per class).
+4. `BCEWithLogitsLoss` with `pos_weight` penalizes false negatives on rare classes more heavily.
+5. After training, per-class thresholds are tuned on the validation set to push macro F1 above the default 0.5 cutoff.
+6. Grad-CAM backpropagates through `layer4` to produce a spatial activation map, resized and alpha-blended over the original image.
 
 ---
 
@@ -75,7 +79,7 @@ pinned: false
 |---|---|---|
 | Baseline CNN (from scratch) | 0.677 | baseline |
 | ResNet50 (transfer learning) | **0.755** | **0.318** |
-| EfficientNet-B0 (transfer learning) | 0.728 | 0.311 |
+| EfficientNet-B0 (transfer learning) | 0.728 | 0.291 |
 
 Full per-class breakdown: [results/metrics/model_comparison.md](results/metrics/model_comparison.md)
 
@@ -103,7 +107,7 @@ Full write-up: [results/RESULTS.md](results/RESULTS.md)
 | scikit-learn | AUC-ROC, F1 metrics, per-class threshold tuning |
 | matplotlib + seaborn | Training curves, EDA plots, Grad-CAM overlays |
 | Kaggle API | Dataset download (`nih-chest-xrays/sample`) |
-| FastAPI | REST API: `/predict` and `/gradcam` endpoints |
+| FastAPI | REST API: `/predict` (returns per-class probabilities + Grad-CAM overlay in one call) |
 | React + Vite + TypeScript | Frontend UI |
 | Tailwind v4 + shadcn/ui | Component styling |
 | Framer Motion | Animated UI transitions |
